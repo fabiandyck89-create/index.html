@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>6-Day Progressive Overload &amp; Sprints Tracker</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-50">
+
+  <!-- Sticky Header & Week Controls -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">6-Day Progressive Overload &amp; Sprints Tracker</h1>
+            <p class="text-xs text-slate-400">Mon–Sat Split &bull; Live Volume &bull; 3 &times; 100m Sprints (Wed &amp; Fri)</p>
+          </div>
+        </div>
+
+        <!-- Week Navigation & JSON Backup Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-prev-week"
+            type="button"
+            title="Previous Week"
+            class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-2.5 py-2 rounded-xl transition disabled:opacity-40"
+          >
+            &larr;
+          </button>
+          <select
+            id="week-select"
+            aria-label="Select Week"
+            class="bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          ></select>
+          <button
+            id="btn-next-week"
+            type="button"
+            title="Next Week"
+            class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-2.5 py-2 rounded-xl transition disabled:opacity-40"
+          >
+            &rarr;
+          </button>
+          <button
+            id="btn-new-week"
+            type="button"
+            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            New Week
+          </button>
+          <button
+            id="btn-export-json"
+            type="button"
+            class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition"
+          >
+            Export JSON
+          </button>
+          <label
+            for="input-import-json"
+            class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer"
+          >
+            Import JSON
+          </label>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Live Weekly Summary Bar -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Volume</p>
+          <p class="text-sm sm:text-lg font-extrabold text-white mt-0.5"><span id="stat-volume">0</span> <span class="text-xs font-semibold text-emerald-400">kg</span></p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sets Completed</p>
+          <p class="text-sm sm:text-lg font-extrabold text-white mt-0.5" id="stat-sets">0 / 0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Fastest 100m</p>
+          <p class="text-sm sm:text-lg font-extrabold text-amber-400 mt-0.5" id="stat-fastest-sprint">&mdash;</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 6-Day Split Tabs -->
+    <nav aria-label="Training Days" class="flex items-center gap-2 overflow-x-auto pb-1" id="day-tabs"></nav>
+
+    <!-- Active Day Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-2xl px-4 py-3.5">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 id="active-day-title" class="text-lg sm:text-xl font-extrabold text-white">Monday</h2>
+          <span id="active-day-badge" class="hidden px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md bg-amber-400/15 text-amber-400 border border-amber-400/30">Sprints</span>
+        </div>
+        <p id="active-day-focus" class="text-xs sm:text-sm font-medium text-emerald-400 mt-0.5">CHEST &amp; BICEPS</p>
+      </div>
+      <div id="active-day-progress" class="text-xs font-semibold text-slate-400">0 / 0 sets done</div>
+    </div>
+
+    <!-- Exercises Container -->
+    <section id="exercises-container" class="space-y-4"></section>
+
+    <!-- Sprints Container (Wednesday & Friday) -->
+    <section id="sprints-container" class="space-y-4"></section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-msg">Saved</span>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const STORAGE_KEY = 'hybrid_6day_tracker_v3';
+
+      // Exact Mon-Sat split
+      const SPLIT = [
+        {
+          key: 'Monday',
+          short: 'Mon',
+          focus: 'CHEST & BICEPS',
+          hasSprints: false,
+          exercises: [
+            { id: 'mon_bench', name: 'Bench Press', editable: false, placeholder: '', setCount: 5 },
+            { id: 'mon_chest_acc', name: '', editable: true, placeholder: 'Chest Accessories (blank / custom exercise)', setCount: 6 },
+            { id: 'mon_bicep_acc', name: '', editable: true, placeholder: 'Bicep Accessories (blank / custom exercise)', setCount: 6 }
+          ]
+        },
+        {
+          key: 'Tuesday',
+          short: 'Tue',
+          focus: 'BACK & TRICEPS',
+          hasSprints: false,
+          exercises: [
+            { id: 'tue_deadlift', name: 'Deadlift', editable: false, placeholder: '', setCount: 5 },
+            { id: 'tue_back_acc', name: '', editable: true, placeholder: 'Back Accessories (blank / custom exercise)', setCount: 6 },
+            { id: 'tue_tricep_acc', name: '', editable: true, placeholder: 'Tricep Accessories (blank / custom exercise)', setCount: 6 }
+          ]
+        },
+        {
+          key: 'Wednesday',
+          short: 'Wed',
+          focus: 'LEGS, ABS & 3 × 100m SPRINTS',
+          hasSprints: true,
+          exercises: [
+            { id: 'wed_squat', name: 'Squats', editable: false, placeholder: '', setCount: 5 },
+            { id: 'wed_bss', name: 'Bulgarian Split Squats', editable: false, placeholder: '', setCount: 3 },
+            { id: 'wed_lunges', name: 'Lunges', editable: false, placeholder: '', setCount: 3 },
+            { id: 'wed_abs', name: 'Abs', editable: true, placeholder: 'Abs (customizable)', setCount: 4 }
+          ]
+        },
+        {
+          key: 'Thursday',
+          short: 'Thu',
+          focus: 'CHEST & SHOULDERS',
+          hasSprints: false,
+          exercises: [
+            { id: 'thu_bench_paused', name: 'Paused Bench Press', editable: false, placeholder: '', setCount: 5 },
+            { id: 'thu_chest_acc', name: '', editable: true, placeholder: 'Chest Accessories (blank / custom exercise)', setCount: 6 },
+            { id: 'thu_shoulder_acc', name: '', editable: true, placeholder: 'Shoulder Accessories (blank / custom exercise)', setCount: 6 }
+          ]
+        },
+        {
+          key: 'Friday',
+          short: 'Fri',
+          focus: 'BACK, TRICEPS & 3 × 100m SPRINTS',
+          hasSprints: true,
+          exercises: [
+            { id: 'fri_dl_paused', name: 'Paused Deadlift', editable: false, placeholder: '', setCount: 5 },
+            { id: 'fri_back_acc', name: '', editable: true, placeholder: 'Back Accessories (blank / custom exercise)', setCount: 6 },
+            { id: 'fri_tricep_acc', name: '', editable: true, placeholder: 'Tricep Accessories (blank / custom exercise)', setCount: 6 }
+          ]
+        },
+        {
+          key: 'Saturday',
+          short: 'Sat',
+          focus: 'BICEPS & SHOULDERS',
+          hasSprints: false,
+          exercises: [
+            { id: 'sat_bicep_acc', name: '', editable: true, placeholder: 'Bicep Accessories (blank / custom exercise)', setCount: 6 },
+            { id: 'sat_shoulder_acc', name: '', editable: true, placeholder: 'Shoulder Accessories (blank / custom exercise)', setCount: 6 }
+          ]
+        }
+      ];
+
+      function makeEmptySets(count) {
+        return Array.from({ length: count }, () => ({ kg: '', reps: '', done: false }));
+      }
+
+      function makeEmptySprints() {
+        return Array.from({ length: 3 }, () => ({ time: '', notes: '', done: false }));
+      }
+
+      function createNewWeekData(weekNumber, sourceWeek) {
+        const days = {};
+        const sprints = {};
+
+        SPLIT.forEach(day => {
+          days[day.key] = day.exercises.map((ex, idx) => {
+            const prevEx = sourceWeek && sourceWeek.days && sourceWeek.days[day.key]
+              ? sourceWeek.days[day.key][idx]
+              : null;
+            return {
+              id: ex.id,
+              name: prevEx ? prevEx.name : ex.name,
+              placeholder: ex.placeholder,
+              editable: ex.editable,
+              sets: makeEmptySets(ex.setCount)
+            };
+          });
+          if (day.hasSprints) {
+            sprints[day.key] = makeEmptySprints();
+          }
+        });
+
+        return { weekNumber, days, sprints };
+      }
+
+      function createInitialState() {
+        return {
+          currentWeekIndex: 0,
+          activeDay: 'Monday',
+          weeks: [createNewWeekData(1, null)]
+        };
+      }
+
+      function isValidState(parsed) {
+        return parsed && Array.isArray(parsed.weeks) && parsed.weeks.length > 0 && parsed.weeks[0].days;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createInitialState();
+          const parsed = JSON.parse(raw);
+          if (!isValidState(parsed)) return createInitialState();
+          if (typeof parsed.currentWeekIndex !== 'number' || !parsed.weeks[parsed.currentWeekIndex]) {
+            parsed.currentWeekIndex = 0;
+          }
+          if (!SPLIT.some(d => d.key === parsed.activeDay)) {
+            parsed.activeDay = 'Monday';
+          }
+          return parsed;
+        } catch (err) {
+          return createInitialState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Could not save to localStorage');
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      function calcSetVolume(kg, reps) {
+        const k = parseFloat(kg);
+        const r = parseFloat(reps);
+        if (isNaN(k) || isNaN(r) || k <= 0 || r <= 0) return 0;
+        return Math.round(k * r);
+      }
+
+      function calcSprintStats(sprintList) {
+        const times = (sprintList || [])
+          .map(s => parseFloat(s.time))
+          .filter(t => !isNaN(t) && t > 0);
+        if (times.length === 0) return { best: null, avg: null };
+        const best = Math.min(...times);
+        const avg = times.reduce((sum, v) => sum + v, 0) / times.length;
+        return { best, avg };
+      }
+
+      let state = loadState();
+
+      function getCurrentWeek() {
+        return state.weeks[state.currentWeekIndex];
+      }
+
+      function getPreviousWeek() {
+        return state.currentWeekIndex > 0 ? state.weeks[state.currentWeekIndex - 1] : null;
+      }
+
+      function renderWeekControls() {
+        const select = document.getElementById('week-select');
+        select.innerHTML = state.weeks.map((w, idx) => `
+          <option value="${idx}" ${idx === state.currentWeekIndex ? 'selected' : ''}>
+            Week ${w.weekNumber}
+          </option>
+        `).join('');
+
+        document.getElementById('btn-prev-week').disabled = state.currentWeekIndex <= 0;
+        document.getElementById('btn-next-week').disabled = state.currentWeekIndex >= state.weeks.length - 1;
+      }
+
+      function updateSummaryBar() {
+        const week = getCurrentWeek();
+        let totalVolume = 0;
+        let totalSets = 0;
+        let doneSets = 0;
+        let fastestSprint = null;
+
+        SPLIT.forEach(day => {
+          (week.days[day.key] || []).forEach(ex => {
+            ex.sets.forEach(set => {
+              totalSets++;
+              if (set.done) doneSets++;
+              totalVolume += calcSetVolume(set.kg, set.reps);
+            });
+          });
+          if (day.hasSprints && week.sprints[day.key]) {
+            week.sprints[day.key].forEach(sp => {
+              totalSets++;
+              if (sp.done) doneSets++;
+              const t = parseFloat(sp.time);
+              if (!isNaN(t) && t > 0 && (fastestSprint === null || t < fastestSprint)) {
+                fastestSprint = t;
+              }
+            });
+          }
+        });
+
+        document.getElementById('stat-volume').textContent = totalVolume.toLocaleString();
+        document.getElementById('stat-sets').textContent = `${doneSets} / ${totalSets}`;
+        document.getElementById('stat-fastest-sprint').textContent = fastestSprint !== null ? `${fastestSprint.toFixed(2)}s` : '—';
+      }
+
+      function renderDayTabs() {
+        const nav = document.getElementById('day-tabs');
+        const week = getCurrentWeek();
+
+        nav.innerHTML = SPLIT.map(day => {
+          const isActive = state.activeDay === day.key;
+          let dayTotal = 0;
+          let dayDone = 0;
+
+          (week.days[day.key] || []).forEach(ex => {
+            ex.sets.forEach(s => { dayTotal++; if (s.done) dayDone++; });
+          });
+          if (day.hasSprints && week.sprints[day.key]) {
+            week.sprints[day.key].forEach(sp => { dayTotal++; if (sp.done) dayDone++; });
+          }
+
+          let dotClass = 'bg-slate-600';
+          if (dayTotal > 0 && dayDone === dayTotal) dotClass = 'bg-emerald-400';
+          else if (dayDone > 0) dotClass = 'bg-amber-400';
+
+          const sprintBadge = day.hasSprints
+            ? `<span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded bg-amber-400/15 text-amber-400 border border-amber-400/30">Sprints</span>`
+            : '';
+
+          return `
+            <button
+              type="button"
+              data-day="${day.key}"
+              class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                isActive
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-sm'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 hover:text-white'
+              }"
+            >
+              <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-slate-950' : dotClass}"></span>
+              <span>${day.short}</span>
+              ${sprintBadge}
+            </button>
+          `;
+        }).join('');
+
+        nav.querySelectorAll('button[data-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeDay = btn.getAttribute('data-day');
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderActiveDayHeader() {
+        const dayMeta = SPLIT.find(d => d.key === state.activeDay);
+        const week = getCurrentWeek();
+        let total = 0;
+        let done = 0;
+
+        (week.days[dayMeta.key] || []).forEach(ex => {
+          ex.sets.forEach(s => { total++; if (s.done) done++; });
+        });
+        if (dayMeta.hasSprints && week.sprints[dayMeta.key]) {
+          week.sprints[dayMeta.key].forEach(sp => { total++; if (sp.done) done++; });
+        }
+
+        document.getElementById('active-day-title').textContent = dayMeta.key;
+        document.getElementById('active-day-focus').textContent = dayMeta.focus;
+        document.getElementById('active-day-progress').textContent = `${done} / ${total} sets done`;
+        document.getElementById('active-day-badge').classList.toggle('hidden', !dayMeta.hasSprints);
+      }
+
+      function renderExercises() {
+        const container = document.getElementById('exercises-container');
+        const week = getCurrentWeek();
+        const prevWeek = getPreviousWeek();
+        const exercises = week.days[state.activeDay] || [];
+        const prevExercises = prevWeek ? (prevWeek.days[state.activeDay] || []) : [];
+
+        container.innerHTML = exercises.map((ex, exIdx) => {
+          const prevEx = prevExercises[exIdx] || null;
+          const exDone = ex.sets.filter(s => s.done).length;
+          const exVolume = ex.sets.reduce((sum, s) => sum + calcSetVolume(s.kg, s.reps), 0);
+
+          const nameHtml = ex.editable
+            ? `<input
+                type="text"
+                data-ex-idx="${exIdx}"
+                data-ex-name="true"
+                value="${escapeHtml(ex.name)}"
+                placeholder="${escapeHtml(ex.placeholder || 'Custom exercise name...')}"
+                class="w-full sm:w-96 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-sm sm:text-base font-bold text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              />`
+            : `<h3 class="text-base sm:text-lg font-bold text-white">${escapeHtml(ex.name)}</h3>`;
+
+          const rowsHtml = ex.sets.map((set, setIdx) => {
+            const prevSet = prevEx && prevEx.sets ? prevEx.sets[setIdx] : null;
+            const lastText = prevSet && (prevSet.kg !== '' || prevSet.reps !== '')
+              ? `Last: ${prevSet.kg || '0'} kg × ${prevSet.reps || '0'}`
+              : '—';
+            const rowVol = calcSetVolume(set.kg, set.reps);
+
+            return `
+              <div class="grid grid-cols-12 items-center gap-2 py-2 border-b border-slate-800/80 last:border-b-0 ${set.done ? 'bg-emerald-500/5 -mx-2 px-2 rounded-lg' : ''}">
+                <div class="col-span-2 sm:col-span-1 text-xs font-bold ${set.done ? 'text-emerald-400' : 'text-slate-400'}">#${setIdx + 1}</div>
+                <div class="hidden sm:block sm:col-span-3 text-xs font-medium text-slate-400 truncate">${escapeHtml(lastText)}</div>
+                <div class="col-span-3 sm:col-span-2">
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    inputmode="decimal"
+                    data-ex-idx="${exIdx}"
+                    data-set-idx="${setIdx}"
+                    data-field="kg"
+                    value="${escapeHtml(set.kg)}"
+                    placeholder="${prevSet && prevSet.kg ? escapeHtml(prevSet.kg) : 'kg'}"
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-2 text-center text-sm font-semibold text-white placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                </div>
+                <div class="col-span-3 sm:col-span-2">
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    inputmode="numeric"
+                    data-ex-idx="${exIdx}"
+                    data-set-idx="${setIdx}"
+                    data-field="reps"
+                    value="${escapeHtml(set.reps)}"
+                    placeholder="${prevSet && prevSet.reps ? escapeHtml(prevSet.reps) : 'reps'}"
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-2 text-center text-sm font-semibold text-white placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                </div>
+                <div class="col-span-2 sm:col-span-2 text-right text-xs font-semibold text-slate-300" data-vol-cell="${exIdx}-${setIdx}">
+                  ${rowVol > 0 ? `${rowVol.toLocaleString()} kg` : '—'}
+                </div>
+                <div class="col-span-2 flex items-center justify-end">
+                  <button
+                    type="button"
+                    data-toggle-set="${exIdx}-${setIdx}"
+                    aria-label="Mark set complete"
+                    class="w-9 h-9 rounded-lg border flex items-center justify-center transition ${
+                      set.done
+                        ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                        : 'bg-slate-950 border-slate-700 text-slate-500 hover:text-white hover:border-emerald-500/50'
+                    }"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <article class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-slate-800">
+                <div class="flex-1">
+                  ${nameHtml}
+                  <p class="text-[11px] text-slate-400 mt-1">${ex.sets.length} sets &bull; ${exDone}/${ex.sets.length} completed</p>
+                </div>
+                <div class="text-xs font-bold text-emerald-400" data-ex-vol="${exIdx}">
+                  ${exVolume > 0 ? `${exVolume.toLocaleString()} kg vol` : ''}
+                </div>
+              </div>
+              <div class="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div class="col-span-2 sm:col-span-1">Set</div>
+                <div class="hidden sm:block sm:col-span-3">Last Week</div>
+                <div class="col-span-3 sm:col-span-2 text-center">KG</div>
+                <div class="col-span-3 sm:col-span-2 text-center">Reps</div>
+                <div class="col-span-2 sm:col-span-2 text-right">Volume</div>
+                <div class="col-span-2 text-right pr-1">Done</div>
+              </div>
+              <div>${rowsHtml}</div>
+            </article>
+          `;
+        }).join('');
+
+        container.querySelectorAll('input[data-ex-name="true"]').forEach(input => {
+          input.addEventListener('input', () => {
+            const idx = Number(input.getAttribute('data-ex-idx'));
+            if (exercises[idx]) {
+              exercises[idx].name = input.value;
+              saveState();
+            }
+          });
+        });
+
+        container.querySelectorAll('input[data-field]').forEach(input => {
+          input.addEventListener('input', () => {
+            const exIdx = Number(input.getAttribute('data-ex-idx'));
+            const setIdx = Number(input.getAttribute('data-set-idx'));
+            const field = input.getAttribute('data-field');
+            const setObj = exercises[exIdx].sets[setIdx];
+            setObj[field] = input.value;
+            saveState();
+
+            const vol = calcSetVolume(setObj.kg, setObj.reps);
+            const volCell = container.querySelector(`[data-vol-cell="${exIdx}-${setIdx}"]`);
+            if (volCell) volCell.textContent = vol > 0 ? `${vol.toLocaleString()} kg` : '—';
+
+            const exVol = exercises[exIdx].sets.reduce((sum, s) => sum + calcSetVolume(s.kg, s.reps), 0);
+            const exVolEl = container.querySelector(`[data-ex-vol="${exIdx}"]`);
+            if (exVolEl) exVolEl.textContent = exVol > 0 ? `${exVol.toLocaleString()} kg vol` : '';
+
+            updateSummaryBar();
+          });
+        });
+
+        container.querySelectorAll('button[data-toggle-set]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [exIdx, setIdx] = btn.getAttribute('data-toggle-set').split('-').map(Number);
+            exercises[exIdx].sets[setIdx].done = !exercises[exIdx].sets[setIdx].done;
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderSprints() {
+        const container = document.getElementById('sprints-container');
+        const dayMeta = SPLIT.find(d => d.key === state.activeDay);
+
+        if (!dayMeta || !dayMeta.hasSprints) {
+          container.innerHTML = '';
+          return;
+        }
+
+        const week = getCurrentWeek();
+        const prevWeek = getPreviousWeek();
+        if (!week.sprints[dayMeta.key]) week.sprints[dayMeta.key] = makeEmptySprints();
+        const sprints = week.sprints[dayMeta.key];
+        const prevSprints = prevWeek && prevWeek.sprints[dayMeta.key] ? prevWeek.sprints[dayMeta.key] : [];
+
+        const currStats = calcSprintStats(sprints);
+        const prevStats = calcSprintStats(prevSprints);
+        const doneCount = sprints.filter(s => s.done).length;
+
+        function buildDeltaHtml(currBest, prevBest) {
+          if (currBest === null || prevBest === null) return '<span class="text-slate-500">—</span>';
+          const diff = currBest - prevBest;
+          if (diff < -0.005) return `<span class="text-emerald-400 font-bold">${diff.toFixed(2)}s faster</span>`;
+          if (diff > 0.005) return `<span class="text-rose-400 font-bold">+${diff.toFixed(2)}s slower</span>`;
+          return `<span class="text-amber-300 font-bold">Even (0.00s)</span>`;
+        }
+
+        const rowsHtml = sprints.map((sp, idx) => {
+          const prevSp = prevSprints[idx] || null;
+          const prevText = prevSp && prevSp.time !== '' ? `${parseFloat(prevSp.time).toFixed(2)}s` : '—';
+
+          return `
+            <div class="grid grid-cols-12 items-center gap-2 py-2.5 border-b border-slate-800/80 last:border-b-0 ${sp.done ? 'bg-amber-400/5 -mx-2 px-2 rounded-lg' : ''}">
+              <div class="col-span-3 sm:col-span-2 text-xs font-bold ${sp.done ? 'text-amber-400' : 'text-slate-300'}">Sprint ${idx + 1}</div>
+              <div class="hidden sm:block sm:col-span-2 text-xs font-medium text-slate-400">${prevText}</div>
+              <div class="col-span-4 sm:col-span-3">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputmode="decimal"
+                  data-sprint-idx="${idx}"
+                  data-sprint-field="time"
+                  value="${escapeHtml(sp.time)}"
+                  placeholder="${prevSp && prevSp.time ? escapeHtml(prevSp.time) : 'sec (e.g. 12.80)'}"
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2 py-2 text-center text-sm font-semibold text-white placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+              <div class="col-span-3 sm:col-span-4">
+                <input
+                  type="text"
+                  data-sprint-idx="${idx}"
+                  data-sprint-field="notes"
+                  value="${escapeHtml(sp.notes)}"
+                  placeholder="Rest, wind, cues..."
+                  class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+              <div class="col-span-2 sm:col-span-1 flex items-center justify-end">
+                <button
+                  type="button"
+                  data-toggle-sprint="${idx}"
+                  aria-label="Mark sprint complete"
+                  class="w-9 h-9 rounded-lg border flex items-center justify-center transition ${
+                    sp.done
+                      ? 'bg-amber-400 border-amber-300 text-slate-950'
+                      : 'bg-slate-950 border-slate-700 text-slate-500 hover:text-white hover:border-amber-400/50'
+                  }"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <article class="bg-slate-900 border border-amber-400/35 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-base sm:text-lg font-bold text-white leading-tight">3 &times; 100m Sprints</h3>
+                  <p class="text-xs font-medium text-amber-400">${doneCount} / 3 sprints completed</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Best</p>
+                <p id="sprint-best" class="text-sm sm:text-base font-extrabold text-amber-400 mt-0.5">${currStats.best !== null ? `${currStats.best.toFixed(2)}s` : '—'}</p>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avg</p>
+                <p id="sprint-avg" class="text-sm sm:text-base font-extrabold text-white mt-0.5">${currStats.avg !== null ? `${currStats.avg.toFixed(2)}s` : '—'}</p>
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">vs Last Week</p>
+                <p id="sprint-delta" class="text-xs sm:text-sm mt-1 truncate">${buildDeltaHtml(currStats.best, prevStats.best)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <div class="col-span-3 sm:col-span-2">Rep</div>
+              <div class="hidden sm:block sm:col-span-2">Last Wk</div>
+              <div class="col-span-4 sm:col-span-3 text-center">Split (s)</div>
+              <div class="col-span-3 sm:col-span-4">Notes</div>
+              <div class="col-span-2 sm:col-span-1 text-right pr-1">Done</div>
+            </div>
+
+            <div>${rowsHtml}</div>
+          </article>
+        `;
+
+        container.querySelectorAll('input[data-sprint-field]').forEach(input => {
+          input.addEventListener('input', () => {
+            const idx = Number(input.getAttribute('data-sprint-idx'));
+            const field = input.getAttribute('data-sprint-field');
+            sprints[idx][field] = input.value;
+            saveState();
+
+            if (field === 'time') {
+              const updated = calcSprintStats(sprints);
+              document.getElementById('sprint-best').textContent = updated.best !== null ? `${updated.best.toFixed(2)}s` : '—';
+              document.getElementById('sprint-avg').textContent = updated.avg !== null ? `${updated.avg.toFixed(2)}s` : '—';
+              document.getElementById('sprint-delta').innerHTML = buildDeltaHtml(updated.best, prevStats.best);
+              updateSummaryBar();
+            }
+          });
+        });
+
+        container.querySelectorAll('button[data-toggle-sprint]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-toggle-sprint'));
+            sprints[idx].done = !sprints[idx].done;
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderWeekControls();
+        renderDayTabs();
+        renderActiveDayHeader();
+        renderExercises();
+        renderSprints();
+        updateSummaryBar();
+      }
+
+      // Week Navigation
+      document.getElementById('week-select').addEventListener('change', (e) => {
+        state.currentWeekIndex = Number(e.target.value);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-prev-week').addEventListener('click', () => {
+        if (state.currentWeekIndex > 0) {
+          state.currentWeekIndex--;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('btn-next-week').addEventListener('click', () => {
+        if (state.currentWeekIndex < state.weeks.length - 1) {
+          state.currentWeekIndex++;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('btn-new-week').addEventListener('click', () => {
+        const currentWeek = getCurrentWeek();
+        const nextNum = state.weeks.length + 1;
+        state.weeks.push(createNewWeekData(nextNum, currentWeek));
+        state.currentWeekIndex = state.weeks.length - 1;
+        saveState();
+        renderAll();
+        showToast(`Week ${nextNum} created with previous-week references`);
+      });
+
+      // Export JSON Backup
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        try {
+          const payload = JSON.stringify(state, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const stamp = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `hybrid-tracker-backup-${stamp}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('JSON backup exported');
+        } catch (err) {
+          showToast('Export failed');
+        }
+      });
+
+      // Import JSON Backup
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!isValidState(parsed)) {
+              showToast('Invalid tracker JSON file');
+              return;
+            }
+            state = parsed;
+            if (typeof state.currentWeekIndex !== 'number' || !state.weeks[state.currentWeekIndex]) {
+              state.currentWeekIndex = 0;
+            }
+            if (!SPLIT.some(d => d.key === state.activeDay)) {
+              state.activeDay = 'Monday';
+            }
+            saveState();
+            renderAll();
+            showToast('JSON backup restored');
+          } catch (err) {
+            showToast('Could not parse JSON file');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
